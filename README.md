@@ -1,4 +1,4 @@
-# TD Potential Cleavage Analyzer
+# Middle-Down Analyzer
 
  <p align="center">
 <img src="https://img.shields.io/badge/python-3.9.13+-blue.svg" alt="Python Version"> 
@@ -16,9 +16,8 @@
     - [Identified Middle-Down Peptides](#identified-middle-down-peptides)
     - [Fasta File](#fasta-file)
 - [Graphical User Interface](#graphical-user-interface)
-    - [Initialization](#initialization)
-    - [Data Analysis](#data-analysis)
-    - [Visualization](#visualization)
+    - [Input](#input)
+    - [Results](#results)
 - [Data Sets for Testing](#data-sets-for-testing)
 - [Output](#output)
     - [Potential cleavage analysis of subsequence proteoforms](#potential-cleavage-analysis-of-subsequence-proteoforms)
@@ -66,12 +65,17 @@ For each peptide, the tool searches the corresponding full length protein in the
 
 ### Packages 
 
-- Bio==1.5.3
-- matplotlib==3.5.1
-- pandas==1.4.2
-- PyQt5==5.15.7
-- pyteomics==4.5
-- seaborn==0.11.2
+- biopython
+- logomaker (only for `createIcelogo.py`)
+- matplotlib
+- numpy
+- pandas (< 3, required by pandasgui)
+- pandasgui (requires `setuptools<81`)
+- PyQt5
+- pyteomics
+- seaborn
+
+Install all packages with `pip install -r requirements.txt`.
 
   
 
@@ -94,7 +98,8 @@ The tool allows different input formats for the identified proteoforms:
 
 - Proteome Discoverer database results. Exported "proteoform results" as txt-files. If the search was performed within Proteome Discoverer, use the "File->Export->To Text" function to export the proteoform results as txt-file.
 
-Note: Currently only results obtained from ProSightPD searches are supported. 
+- TopPIC proteoform results (csv or tsv, column `cleanSeq` or `Proteoform`).
+- Sequence list: a csv/tsv file with a column `Sequence` and optionally a column `#PrSMs`. Sequences in the format `M.PEPTIDE.K` and modifications in square brackets are cleaned automatically. 
 
 ### Fasta File
 
@@ -108,29 +113,35 @@ Fasta file, which was also used for database search. If database search was perf
 
 **Figure 2**: Graphical User Interface.
 
-### Initialization
+The window is organized in two steps. Hover over any button to see a short description.
 
-1. Fasta File. Opens file dialog to select a Fasta File, see [Input Data](##Input-Data) for details.
-2. PD Result File. Opens file dialog to select a proteoform file, see [Input Data](##Input-Data) for details.
-3. Select file format, see [Input Data](##Input-Data) for details. Select PDProSight-Version. 
-4. Select Protease used (currently only GluC is supported).
-5. Initialization: Reading of the input files and initialization of different analysis. This may take a while depending on the size of the input files. The progress of the calculations is displayed in the command line.  
+### Input
 
-### Data Analysis
+1. FASTA database: protein database used for the search, see [Input Data](#input-data).
+2. Search results: identified peptides, see [Input Data](#input-data).
+3. Result format: ProSight PD (with version), TopPIC or Sequence list.
+4. Protease: "GluC (D, E)" (cleavage C-terminal to aspartate and glutamate, e.g. phosphate buffer) or "GluC (E)" (cleavage C-terminal to glutamate, e.g. ammonium bicarbonate buffer). The protease is used for the specificity, the missed cleavages and the peptide visualization.
+5. Run analysis: reads the input files and runs all analyses. A progress bar shows the progress. 
 
-1. Proteoform Information: Generates pie chart of identified proteoforms, with distinction between N-terminal truncated, C-terminal truncated, N- and C-terminal truncated and full length (=not truncated) proteoforms.  
-2. Potential Cleavage: Generates heatmap showing the number of amino acids identified in X and X'-Positions of N- and C-terminal truncated subsequence proteoforms. 
-3. Methionine Cleavage: Generates plots displaying the N-terminal methionine cleavage excision properties.
-4. Analze Fasta
-5. Export Data: Opens file dialog to select path were all results will be saved as txt-files. 
-6. Specificity:
-7. Show Sequence Coverage: 
+Files can also be dropped onto the window (`.fasta` files are used as database, all other files as search results). If an input changes, the analysis has to be run again. 
 
-### Visualization
+### Results
 
-1. Visualize Sequence Coverage: Select the protein accession of interest and "Analyze Accession" generates plots to visualize the identified peptides in respect to the full length protein.  
+After the analysis, a summary (number of peptides, proteins, cleavage sites, full-specific peptides and median sequence coverage) is shown and all buttons are enabled:
 
+- Plots
+    - Cleavage sites: heatmap of the amino acids in X and X' position of the cleavage sites.
+    - Specificity: pie chart of full-, semi- and un-specific peptides.
+    - Missed cleavages: histogram of the number of missed cleavages per peptide.
+    - Peptide types: pie chart of N-terminal, C-terminal, internal and full-length peptides.
+    - Methionine excision: N-terminal methionine excision depending on the second amino acid.
+    - Sequence coverage table: sequence coverage and number of peptides for each protein.
+- Protein view: enter a protein accession (auto-completion, case-insensitive) and press "Show peptides" or Enter to plot the identified peptides along the full-length protein.  
+- Export (CSV)
+    - Cleavage sites: X|X' counts of the heatmap.
+    - IceLogo windows: sequence windows (P5-P5') around all N- and C-terminal cleavage sites. Positions beyond the protein termini are filled with "-". A sequence logo can be created with `python createIcelogo.py <file.csv> N-term`.
 
+The menu "Tools → Theoretical cleavage sites of the FASTA database" counts all theoretically possible cleavage sites (X|X') of the database; only a FASTA file is needed. Errors (e.g. a wrong file format) are shown in a message box.
 
 
 
@@ -257,6 +268,7 @@ AT, Many ideas for data visualization
 ## Changelog
 
 - v1.0.0 (February 2023) First release (based on "Potential Cleavage Analyzer")
+- v2.1.0 Bugfixes: cleavage site heatmap was empty with pandas >= 3, IceLogo export lost and mismatched rows, missed cleavage histogram merged the two highest values, sequence coverage visualization was shifted, TopPIC import did not work. Peptides that map to multiple proteins are only counted if all proteins share the same cleavage site (heatmap, IceLogo) or the same truncation (peptide types). New: redesigned GUI (clear input/results layout, summary, progress bar, drag & drop, error messages), protease selection, methionine excision, faster fasta search.
 
 
 ## References
