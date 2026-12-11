@@ -22,6 +22,7 @@ import pandas as pd
 from collections import Counter    
 from matplotlib.ticker import MaxNLocator, FormatStrFormatter
 from matplotlib.cm import ScalarMappable
+from matplotlib.patches import Patch
 # from adjustText import adjust_text
 import matplotlib.ticker as mtick
 
@@ -100,17 +101,21 @@ def create_cleavage_site_plot(df):
     
 def create_histogram_missed_cleavages(missed_cleavages_list):
         # An "interface" to matplotlib.axes.Axes.hist() method
-    plt.figure()
-    b = [i for i in range(min(missed_cleavages_list), max(missed_cleavages_list) + 1)]
+    plt.figure("Missed Cleavages")
+    # one bin per integer value: edges min-0.5 ... max+0.5, so that the
+    # largest value gets its own bar (the last numpy bin is closed)
+    b = [i - 0.5 for i in range(min(missed_cleavages_list),
+                                max(missed_cleavages_list) + 2)]
     n, bins, patches = plt.hist(x=missed_cleavages_list, bins=b, color='#0504aa',
                                 alpha=0.7, rwidth=0.85)
+    plt.gca().xaxis.set_major_locator(MaxNLocator(integer=True))
     # plt.grid(axis='y', alpha=0.75)
     plt.xlabel('#Missed Cleavages')
     plt.ylabel('#Middle-Down Peptides')
     # plt.title('Missed Cleavages')
     # plt.text(23, 45, r'$\mu=15, b=3$')
     plt.show()
-    print(list(zip(bins,n)))
+    print([(int(edge + 0.5), int(count)) for edge, count in zip(bins, n)])
     # Set a clean upper y-axis limit.
     # plt.ylim(ymax=np.ceil(maxfreq / 10) * 10 if maxfreq % 10 else maxfreq + 10)
     
@@ -171,12 +176,11 @@ def flat_list(l):
 
 
 
-def subsequence_visualization(ll=[[1,5,"AAAAE",9], [2,16,"AAEAAAEAAAEAAAE",2], [2,19,"AAAEAAAEAAAEAAAEAAE",10], [3,16,"BVG",7], [4,12,"BVG",5]], protein_sequence="AAAEAAAEAAAEAAAEAAAE", protein_accession="PXSD78", enzyme="GluC"):
+def subsequence_visualization(ll=[[1,5,"AAAAE",9], [2,16,"AAEAAAEAAAEAAAE",2], [2,19,"AAAEAAAEAAAEAAAEAAE",10], [3,16,"BVG",7], [4,12,"BVG",5]], protein_sequence="AAAEAAAEAAAEAAAEAAAE", protein_accession="PXSD78", cleavage_residues=("D", "E")):
 
-    if enzyme=="GluC":
-        aas = ["E", "D"]
+    aas = list(cleavage_residues)
 
-    plt.figure(dpi=120)
+    plt.figure(protein_accession, dpi=120)
     
     ll = sorted(ll)
     _visualize_proteoforms_in_console(ll, protein_sequence)
@@ -211,6 +215,13 @@ def subsequence_visualization(ll=[[1,5,"AAAAE",9], [2,16,"AAEAAAEAAAEAAAE",2], [
     plt.xticks(fontsize=12)
     plt.yticks(fontsize=12)
     plt.locator_params(axis="both", integer=True, tight=True)
+    legend_entries = [("black", "Full-specific"),
+                      ("orange", "Semi-specific (N-term)"),
+                      ("red", "Semi-specific (C-term)"),
+                      ("blue", "Un-specific")]
+    handles = [Patch(color=c, label=l) for c, l in legend_entries if c in colors]
+    plt.legend(handles=handles, fontsize=9, loc="best")
+    plt.tight_layout()
 
     plt.show()
     

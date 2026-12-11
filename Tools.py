@@ -23,7 +23,7 @@ def check_multiple_lists_are_identical(ll):
     h1 = []
     l1 = ll[0]
     for l2 in ll[1:]:
-        h1.append(sorted(l1) == sorted(l2))
+        h1.append(l1 == l2)
     return False if False in h1 else True
 
 
