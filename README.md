@@ -31,6 +31,7 @@
 - [Changelog](#changelog)
 - [References](#references)
 - [How to cite](#how-to-cite)
+- [Use of AI](#use-of-ai)
 - [License](#license)
 
 
@@ -280,6 +281,11 @@ AT, Many ideas for data visualization
  
 
  
+
+## Use of AI
+
+The code and parts of the texts of version 2.1.0 (bug fixes, the redesigned graphical user interface and parts of this README) were generated with the help of Claude (Anthropic), an AI assistant. The author is responsible for the content.
+
 
 ## License
 
