@@ -280,9 +280,12 @@ AT, Many ideas for data visualization
 
 ## How to cite
 
-If you use this tool, please cite this repository and state the version (shown in the window title):
+If you use this tool, please cite:
 
-> Kaulich, P. T. Middle-Down Analyzer. https://github.com/PhilippKaulich/MiddleDownAnalyzer
+> Takemori A, Kaulich PT, Konno R, Kawashima Y, Hamazaki Y, Hoshino A, Tholey A, Takemori N. GeLC-FAIMS-MS workflow for in-depth middle-down proteomics. *Proteomics* 2024, 24 (3-4), 2200431. https://doi.org/10.1002/pmic.202200431
+
+Please also state the version of the tool (shown in the window title) and the link to this repository.
+
 
 ## Use of AI
 
