@@ -79,17 +79,3 @@ class ReadFastaFile:
 
     def find_protein(self, fasta_dict: dict, accession: str) -> str:
         return fasta_dict[accession]
-
-
-
-
-# NICHT VOLLKOMMEN KORREKT
-    def simulate_protease(self, fasta_dict, specifity):
-        """ specifity zB DP -> between D and P """
-        sequences = fasta_dict.values()
-        all_peptides_length = []
-        for seq in sequences:
-            peptides = seq.split(specifity)
-            all_peptides_length.extend([len(i) for i in peptides])
-
-        return all_peptides_length

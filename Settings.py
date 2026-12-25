@@ -7,24 +7,12 @@ Created on Fri Jan  6 17:28:37 2023
 
 class Settings:
 
-    version = "2.1.0"
-
-    about = """
-        Middle-Down Analyzer
-        v{}
-        by Philipp T. Kaulich
-
-        Manual: https://github.com/PhilippKaulich/MiddleDownAnalyzer
-        Contact: p.kaulich@iem.uni-kiel.de
-        """.format(version)
-
+    version = "2.2.0"
 
     aa_list = ['A', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'K', 'L', 'M',
                     'N', 'P', 'Q', 'R', 'S', 'T', 'V', 'W', 'Y']
     not_cleaved = "not_cleaved"
     cleaved = "cleaved"
-    proteoform_level = ""
-    prsm_level = ""
 
 
     ### Enzymes ###
