@@ -10,6 +10,7 @@ Layout: 1. Input (files, format, protease) -> Run analysis -> 2. Results
 (summary, plots, protein view, export).
 """
 
+import datetime
 import functools
 import os
 import sys
@@ -23,8 +24,10 @@ from PyQt5.QtWidgets import QComboBox, QCompleter, QFileDialog, QFrame, \
     QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 import AnalyzeCleavageSites
+import ExportResults
 import ReadProteoforms
 from Settings import Settings
+from ShowDataFrame import show_dataframe
 from MyPlots import create_cleavage_site_plot, truncations_pi_chart, \
     plot_methionin_cleaveage, plot_methionin_cleavaege_absolut, \
     subsequence_visualization, protease_specificity_pi_chart, \
@@ -348,7 +351,7 @@ class Ui(QtWidgets.QMainWindow):
         protein.addWidget(section_label("Protein view"))
         protein_row = QHBoxLayout()
         self.edit_accession = QLineEdit()
-        self.edit_accession.setPlaceholderText("Protein accession, e.g. P04406")
+        self.edit_accession.setPlaceholderText("e.g. P04406")
         self.edit_accession.returnPressed.connect(lambda: self.analyze_accession())
         self.button_accession = QPushButton("Show peptides")
         self.button_accession.setToolTip("Plot all identified peptides of this "
@@ -361,23 +364,29 @@ class Ui(QtWidgets.QMainWindow):
 
         export = QVBoxLayout()
         export.setSpacing(8)
-        export.addWidget(section_label("Export (CSV)"))
+        export.addWidget(section_label("Export"))
         export_row = QHBoxLayout()
+        self.button_export_all = QPushButton("All results…")
+        self.button_export_all.setToolTip("Save all tables (CSV), plots (PNG, PDF) "
+                                          "and the settings in a new folder")
+        self.button_export_all.clicked.connect(self.export_all)
         self.button_export = QPushButton("Cleavage sites")
-        self.button_export.setToolTip("X|X' counts of the heatmap")
+        self.button_export.setToolTip("X|X' counts of the heatmap (CSV)")
         self.button_export.clicked.connect(self.export_data)
         self.button_icelogo = QPushButton("IceLogo windows")
         self.button_icelogo.setToolTip("Sequence windows P5–P5' around all "
-                                       "cleavage sites (for IceLogo / "
+                                       "cleavage sites (CSV, for IceLogo / "
                                        "createIcelogo.py)")
         self.button_icelogo.clicked.connect(self.export_icelogo_data)
+        export_row.addWidget(self.button_export_all)
         export_row.addWidget(self.button_export)
         export_row.addWidget(self.button_icelogo)
         export.addLayout(export_row)
-        self.results_widgets += [self.button_export, self.button_icelogo]
+        self.results_widgets += [self.button_export_all, self.button_export,
+                                 self.button_icelogo]
 
-        bottom.addLayout(protein, 3)
-        bottom.addLayout(export, 2)
+        bottom.addLayout(protein, 1)
+        bottom.addLayout(export, 1)
         layout.addLayout(bottom)
         return frame
 
@@ -585,6 +594,7 @@ class Ui(QtWidgets.QMainWindow):
             self.met_cleav, self.protease_specificity, self.data_icelogo_df = \
                     a.find_subsequence_termini(proteoforms, prsms, self.progress)
             self.missed_cleavages = a.analyze_missed_cleavages(proteoforms)
+            self.run_settings = self.collect_settings(len(proteoforms))
         finally:
             QtWidgets.QApplication.restoreOverrideCursor()
             self.set_busy(False)
@@ -660,8 +670,10 @@ class Ui(QtWidgets.QMainWindow):
 
     @gui_action
     def show_sequence_coverage(self):
-        protein_groups_properties = self.a.analyze_sequence_coverage(self.accession_proteoforms)
-        self.a.visualize_dataframe(protein_groups_properties)
+        df = self.a.coverage_dataframe(self.accession_proteoforms)
+        show_dataframe(df, "Sequence Coverage", os.path.join(self.last_directory(),
+                       self._export_base_name() + "_sequence_coverage.csv"),
+                       coverage_column="Visualization", parent=self)
 
 
     def analyze_met_cleavage(self, d):
@@ -704,7 +716,7 @@ class Ui(QtWidgets.QMainWindow):
             QtWidgets.QApplication.restoreOverrideCursor()
         self.statusBar().showMessage("FASTA database: {:,} proteins".format(
             len(a.fasta_dict)))
-        create_cleavage_site_plot(df)
+        create_cleavage_site_plot(df, name="Theoretical Cleavage Sites")
 
 
     @gui_action
@@ -728,6 +740,51 @@ class Ui(QtWidgets.QMainWindow):
 
     def _export_base_name(self):
         return os.path.splitext(os.path.basename(self.proteoform_file))[0]
+
+
+    def collect_settings(self, number_of_sequences):
+        """ Input files and options of the current run (for the export) """
+        result_format = self.combo_format.currentText()
+        if result_format == Settings.database_prosight:
+            result_format += " ({})".format(self.combo_version.currentText())
+        return {
+            "Program": "{} v{}".format(Settings.gui_title, Settings.version),
+            "Analysis date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "FASTA database": os.path.basename(self.fasta_file),
+            "FASTA database SHA-256": ExportResults.sha256(self.fasta_file),
+            "Search results": os.path.basename(self.proteoform_file),
+            "Search results SHA-256": ExportResults.sha256(self.proteoform_file),
+            "Result format": result_format,
+            "Protease": self.combo_enzyme.currentText(),
+            "Cleavage C-terminal to": ", ".join(self.cleavage_residues()),
+            "Number of sequences": number_of_sequences,
+            "Number of proteins": len(self.accession_proteoforms),
+            }
+
+
+    @gui_action
+    def export_all(self):
+        directory = QFileDialog.getExistingDirectory(self,
+            "Select a folder (a new subfolder is created)", self.last_directory())
+        if not directory:
+            return
+        self.settings.setValue("last_directory", directory)
+        self.statusBar().showMessage("Exporting all results…")
+        QtWidgets.QApplication.setOverrideCursor(Qt.WaitCursor)
+        QtWidgets.QApplication.processEvents()
+        try:
+            met_absolute, met_ratio = self.analyze_met_cleavage(self.met_cleav)
+            folder = ExportResults.create_result_folder(directory,
+                        self._export_base_name() + "_results")
+            ExportResults.export_results(folder, self.potential_cleavage,
+                self.protease_specificity, self.missed_cleavages, self.truncations,
+                met_absolute, met_ratio,
+                self.a.coverage_dataframe(self.accession_proteoforms),
+                self.data_icelogo_df, self.run_settings)
+        finally:
+            QtWidgets.QApplication.restoreOverrideCursor()
+        self.statusBar().showMessage("Saved all results in {}".format(
+            os.path.normpath(folder)))
 
 
     @gui_action

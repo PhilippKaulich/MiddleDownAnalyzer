@@ -2,7 +2,7 @@
 
  <p align="center">
 <img src="https://img.shields.io/badge/python-3.9.13+-blue.svg" alt="Python Version"> 
-<img src="https://img.shields.io/pypi/l/MSDIFF" alt="License">
+<img src="https://img.shields.io/badge/license-BSD--3--Clause-blue.svg" alt="License: BSD 3-Clause">
 </p>
 
 
@@ -29,7 +29,6 @@
 - [Troubleshooting](#troubleshooting)
 - [Contributions](#contributions)
 - [Changelog](#changelog)
-- [References](#references)
 - [How to cite](#how-to-cite)
 - [Use of AI](#use-of-ai)
 - [License](#license)
@@ -70,10 +69,8 @@ For each peptide, the tool searches the corresponding full length protein in the
 - logomaker (only for `createIcelogo.py`)
 - matplotlib
 - numpy
-- pandas (< 3, required by pandasgui)
-- pandasgui (requires `setuptools<81`)
-- PyQt5
-- pyteomics
+- pandas
+- PyQt5 (not version 5.15.12, see [Troubleshooting](#troubleshooting))
 - seaborn
 
 Install all packages with `pip install -r requirements.txt`.
@@ -136,11 +133,12 @@ After the analysis, a summary (number of peptides, proteins, cleavage sites, ful
     - Missed cleavages: histogram of the number of missed cleavages per peptide.
     - Peptide types: pie chart of N-terminal, C-terminal, internal and full-length peptides.
     - Methionine excision: N-terminal methionine excision depending on the second amino acid.
-    - Sequence coverage table: sequence coverage and number of peptides for each protein.
+    - Sequence coverage table: sequence coverage and number of peptides for each protein. Click on a column header to sort, filter by accession, copy cells with Ctrl+C or save the table as csv file.
 - Protein view: enter a protein accession (auto-completion, case-insensitive) and press "Show peptides" or Enter to plot the identified peptides along the full-length protein.  
-- Export (CSV)
-    - Cleavage sites: X|X' counts of the heatmap.
-    - IceLogo windows: sequence windows (P5-P5') around all N- and C-terminal cleavage sites. Positions beyond the protein termini are filled with "-". A sequence logo can be created with `python createIcelogo.py <file.csv> N-term`.
+- Export
+    - All results: creates a new folder `<file name>_results` with all tables (csv), all plots (png and pdf) and the file `settings.txt`. The latter contains the program version, protease, result format and the names and SHA-256 checksums of the input files, so that the analysis can be reproduced. Existing folders are not overwritten.
+    - Cleavage sites: X|X' counts of the heatmap (csv).
+    - IceLogo windows (csv): sequence windows (P5-P5') around all N- and C-terminal cleavage sites. Positions beyond the protein termini are filled with "-". A sequence logo can be created with `python createIcelogo.py <file.csv> N-term`.
 
 The menu "Tools → Theoretical cleavage sites of the FASTA database" counts all theoretically possible cleavage sites (X|X') of the database; only a FASTA file is needed. Errors (e.g. a wrong file format) are shown in a message box.
 
@@ -148,7 +146,7 @@ The menu "Tools → Theoretical cleavage sites of the FASTA database" counts all
 
 ## Data Sets for Testing
 
-To test the script, you can download the datasets in the Datasets folder, which contains an human fasta-file and a Dataset Demo file containing peptide identifications exported from ProSightPD results. A detailed description of the expected output results after running the script is shown in [Output](##Output). 
+To test the script, you can download the datasets in the Datasets folder, which contains an human fasta-file and a Dataset Demo file containing peptide identifications exported from ProSightPD results. A detailed description of the expected output results after running the script is shown in [Output](#output). 
 
 
 
@@ -156,12 +154,12 @@ To test the script, you can download the datasets in the Datasets folder, which 
 
  Settings: 
 
-- Input fasta file "Dataset\\20210709_Uniprot_Human_reviewed.fasta" 
-- Input proteoform file "DEMO_Human_GluC.txt"
-- ProSightPD 
-- ProSightPD v4.2
+- FASTA database "Datasets/20210709_Uniprot_Human_reviewed.fasta" 
+- Search results "Datasets/DEMO_Human_GluC.txt"
+- Result format "ProSight PD", "ProSight v4.2"
+- Protease "GluC (D, E)"
 
-As soon as 'Initalization' is pressed, the analysis starts. The progress of the calculations is displayed in the command line. If there are peptides in the input file that cannot be assigned to an accession number, they will be reported in the command line. 
+Press "Run analysis" to start the analysis. The number of peptides that cannot be assigned to a protein is shown below the input files, examples are printed in the command line. 
 
  All charts can be exported in different file formats. 
 
@@ -246,7 +244,7 @@ The tool assigns the identified peptides to proteins in the database (caution: t
 
 <img src="Various\Result_SequenceCoverage.png" style="zoom:80%" alt="Result_ProteoformVisualization"/>
 
-**FIgure 11**: Table Sequence Coverage. 
+**Figure 11**: Sequence coverage table. The last column shows the covered parts of the protein sequence in blue. 
 
 
 
@@ -254,7 +252,14 @@ The tool assigns the identified peptides to proteins in the database (caution: t
 
 ## Troubleshooting
 
+- **The program closes immediately without an error message:** PyQt5 5.15.12 can crash on Windows as soon as a window is created. Check the version with `pip show PyQt5` and install another one with `pip install PyQt5==5.15.11`.
+- **`ModuleNotFoundError`:** install all packages with `pip install -r requirements.txt` in the same Python environment that is used to start the program.
+- **"None of the sequences was found in the FASTA database":** the FASTA file has to be the one used for the database search (same organism and sequences).
+- **Some sequences are not found:** proteins with non-standard amino acids (e.g. U or X) are skipped, and the FASTA file may be a different version than the one used for the search.
+- **"Column(s) ... not found":** the selected result format does not match the file, see [Input Data](#input-data).
+- **A csv file cannot be saved:** close the file in Excel and try again.
 
+For other problems, please open an [issue](https://github.com/PhilippKaulich/MiddleDownAnalyzer/issues) and include the text shown in the command line.
 
 
 ## Contributions 
@@ -270,21 +275,18 @@ AT, Many ideas for data visualization
 
 - v1.0.0 (February 2023) First release (based on "Potential Cleavage Analyzer")
 - v2.1.0 Bugfixes: cleavage site heatmap was empty with pandas >= 3, IceLogo export lost and mismatched rows, missed cleavage histogram merged the two highest values, sequence coverage visualization was shifted, TopPIC import did not work. Peptides that map to multiple proteins are only counted if all proteins share the same cleavage site (heatmap, IceLogo) or the same truncation (peptide types). New: redesigned GUI (clear input/results layout, summary, progress bar, drag & drop, error messages), protease selection, methionine excision, faster fasta search.
-
-
-## References
-
+- v2.2.0 New: export of all results including the settings, own sequence coverage table (pandasgui is no longer required, pandas 3 is supported). Bugfix: clicking a plot button again while its window was open drew the new plot over the old one. Removed unused code and the pyteomics dependency.
 
 
 ## How to cite
 
- 
+If you use this tool, please cite this repository and state the version (shown in the window title):
 
- 
+> Kaulich, P. T. Middle-Down Analyzer. https://github.com/PhilippKaulich/MiddleDownAnalyzer
 
 ## Use of AI
 
-The code and parts of the texts of version 2.1.0 (bug fixes, the redesigned graphical user interface and parts of this README) were generated with the help of Claude (Anthropic), an AI assistant. The author is responsible for the content.
+The code and parts of the texts added since version 2.1.0 (bug fixes, the redesigned graphical user interface, the export and parts of this README) were generated with the help of Claude (Anthropic), an AI assistant. The author is responsible for the content.
 
 
 ## License

@@ -7,12 +7,10 @@ Created on Wed Oct  5 13:24:13 2022
 
 
 import pandas as pd
-import ProteomicTools
 import re
 
 
 
-proteomic_tools = ProteomicTools.ProteomicTools()
 
 
 
@@ -126,56 +124,3 @@ class ReadProteoforms:
             df["#PrSMs"] = [1 for i in df.index]
         print("Number of sequences:", len(df.index))
         return df
-
-
-
-    def extract_properties_multiple_data(self, all_data_dict_df: dict,
-                                         c_score_filter: int = 0) -> dict:
-        """
-        Parameters
-        ----------
-        all_data_dict_df : dict
-            read_multiple_data output.
-
-        Returns
-        -------
-        dict_data : dict
-            Dictionary .
-
-        """
-        files = all_data_dict_df.keys()
-        dict_data = {"file_names":[], "sequences":[], "masses":[], "seq_mass":[],
-                     "gravys":[], "pis":[], "annotated":[], "subsequence":[], 
-                     "residue_cleavage":[], "c_score":[], "prsms":[]}
-        for file in files:
-            file_name = file #_extract_file_name(file)
-            data = all_data_dict_df[file]  # dataframe for each file
-            data = data[data[self.c_score] > c_score_filter]
-            # data = data[data[read_proteoforms.annotated_confidence] == 'High']
-            masses = list(data[self.mass])
-            sequences = list(data[self.sequence])
-            pis = [proteomic_tools.calculate_pI(seq) for seq in sequences]
-            gravys = [proteomic_tools.calculate_gravy(seq) for seq in sequences]
-            annotated = list(data[self.annotated_confidence])
-            subsequence = list(data[self.subsequence_confidence])
-            residue_cleavage = list(data[self.residue_cleavage])
-            c_score = list(data[self.c_score])
-            prsms = list(data[self.prsms])
-
-            dict_data["file_names"].append([file_name, file])
-            dict_data["sequences"].append(sequences)
-            dict_data["masses"].append(masses)
-            dict_data["seq_mass"].append(list(zip(sequences, masses)))
-            dict_data["gravys"].append(gravys)
-            dict_data["pis"].append(pis)
-            dict_data["annotated"].append(annotated)
-            dict_data["subsequence"].append(subsequence)
-            dict_data["residue_cleavage"].append(residue_cleavage)
-            dict_data["c_score"].append(c_score)
-            dict_data["prsms"].append(prsms)
-            
-            
-        return dict_data
-    
-    
-    
